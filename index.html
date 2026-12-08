@@ -8,6 +8,8 @@
 body{margin:0;font:15px/1.55 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:var(--c);color:var(--ink)}
 header{background:var(--b);color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 h1{font-size:18px;margin:0;letter-spacing:-.01em}
+h1 button{background:none;border:0;padding:4px 2px;color:#fff;font-weight:700;border-radius:4px}
+h1 button:hover{text-decoration:underline}
 main{max-width:1000px;margin:0 auto;padding:12px}
 button,select,input{font:inherit}
 button{border:1px solid var(--l);background:#fff;border-radius:6px;padding:7px 12px;cursor:pointer;color:var(--b)}
@@ -26,6 +28,7 @@ canvas{width:100%;display:block;background:#e3e8e4;border-radius:4px;touch-actio
 .card{display:flex;align-items:center;gap:8px;border:1px solid var(--l);border-left:5px solid;border-radius:6px;background:#fff;padding:6px 10px;margin:6px 0}
 .sw{width:36px;height:36px;border-radius:4px;border:1px solid #0003;flex:none}
 #msg{font-weight:600;margin:6px 0}
+.vh{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0}
 @media(max-width:640px){.panels{grid-template-columns:1fr}}
 </style></head>
 <body>
@@ -39,7 +42,7 @@ canvas{width:100%;display:block;background:#e3e8e4;border-radius:4px;touch-actio
 <section id="v"></section>
 <p class="hint">사진은 이 브라우저 안에서만 처리·저장되고 서버로 전송되지 않아요. 다른 기기로 옮기려면 “전체 저장”으로 파일을 만들어 “불러오기”로 열어 주세요.</p>
 </main>
-<input type="file" id="file" accept="image/*" hidden><input type="file" id="jfile" accept="application/json" hidden>
+<input type="file" id="file" accept="image/*" class="vh" tabindex="-1" aria-hidden="true"><input type="file" id="jfile" accept="application/json,.json" class="vh" tabindex="-1" aria-hidden="true">
 <script>
 const ANG=[['front','정면'],['right','오른쪽 옆'],['left','왼쪽 옆'],['back','뒤']],
 MAT=[['normal','털 있음'],['shape','털 없음(기본 형태)']],
@@ -59,7 +62,7 @@ const restore=async()=>{const d=await db;if(!d)return null;return new Promise(r=
 /* 이미지 */
 const cache={};
 const getImg=src=>new Promise(r=>{if(!src)return r(null);if(cache[src])return r(cache[src]);const i=new Image();i.onload=()=>r(cache[src]=i);i.onerror=()=>r(null);i.src=src});
-const pick=cb=>{const f=$('file');f.onchange=()=>{const file=f.files[0];f.value='';if(!file)return;const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{const k=Math.min(1,1400/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);cb(c.toDataURL('image/jpeg',.88))};i.src=u};f.click()};
+const pick=cb=>{const f=$('file');f.onchange=()=>{const file=f.files[0];f.value='';if(!file)return;const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{const k=Math.min(1,1400/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);cb(c.toDataURL('image/jpeg',.88))};i.onerror=()=>alert('이 사진을 읽을 수 없어요. JPG나 PNG 사진으로 다시 시도해 주세요.');i.src=u};f.click()};
 const empty=()=>{$('v').innerHTML='<div class="panel hint">이 자료·각도의 모델 사진이 아직 없어요. 위의 “📷 이 각도 모델 사진 올리기”로 올려 주세요.</div>'};
 
 /* ① 비교 */
@@ -74,13 +77,13 @@ if(ui.cg){const cx=W/2,cy=H/2;c.save();c.setLineDash([12,7]);c.lineWidth=2;c.str
 
 function vCmp(){const m=M(),k=key(),g=m.grid[k]||(m.grid[k]={h:[],v:[]});
 $('v').innerHTML=`<div class="panels">
-<div class="panel"><h3>모델 자료</h3><canvas id="c0" width="600" height="750"></canvas><div class="row"><button data-z="0,-1">−</button><button data-z="0,0" class="grow">원래대로</button><button data-z="0,1">＋</button></div><div class="row"><input type="range" data-s="0" min="30" max="600" class="grow" aria-label="모델 사진 크기"><span data-pc="0" class="hint" style="width:46px;text-align:right"></span><button data-lk="0"></button></div></div>
-<div class="panel"><h3>내 작품</h3><canvas id="c1" width="600" height="750"></canvas><div class="row"><button data-z="1,-1">−</button><button data-z="1,0">원래대로</button><button data-z="1,1">＋</button><button id="pw" class="grow">📷 작품 사진 선택</button><button id="dw">삭제</button></div><div class="row"><input type="range" data-s="1" min="30" max="600" class="grow" aria-label="작품 사진 크기"><span data-pc="1" class="hint" style="width:46px;text-align:right"></span><button data-lk="1"></button></div></div></div>
+<div class="panel"><h3>모델 자료</h3><canvas id="c0" width="600" height="750"></canvas><div class="row"><button data-z="0,-1">−</button><button data-z="0,0" class="grow">원래대로</button><button data-z="0,1">＋</button></div><div class="row"><input type="range" data-s="0" min="30" max="600" class="grow" aria-label="모델 사진 크기"><input type="number" data-pc="0" min="30" max="600" step="1" style="width:70px" aria-label="사진 크기(%)">%<button data-lk="0"></button></div></div>
+<div class="panel"><h3>내 작품</h3><canvas id="c1" width="600" height="750"></canvas><div class="row"><button data-z="1,-1">−</button><button data-z="1,0">원래대로</button><button data-z="1,1">＋</button><button id="pw" class="grow">📷 작품 사진 선택</button><button id="dw">삭제</button></div><div class="row"><input type="range" data-s="1" min="30" max="600" class="grow" aria-label="작품 사진 크기"><input type="number" data-pc="1" min="30" max="600" step="1" style="width:70px" aria-label="사진 크기(%)">%<button data-lk="1"></button></div></div></div>
 <div class="row"><b>선 도구</b><button id="mL">선 이동</button><button id="mP">사진 이동</button><button id="aH">― 가로선 추가</button><button id="aV">｜ 세로선 추가</button><button id="dS">선택한 선 지우기</button><button id="dA">모두 지우기</button><button id="cg"></button><span class="hint">＋/− 간격</span><select id="zs"><option value="1">1%</option><option value="3">3%</option><option value="10">10%</option></select></div>
 <button id="sv" class="pri" style="width:100%;padding:11px">비교 이미지 저장</button>
 <p class="hint">사진은 어느 모드에서든 선이 없는 곳을 끌면 옮길 수 있어요. 사진을 클릭하면 파란 테두리가 생기고, 그때 방향키로 미세하게 옮길 수 있어요(Shift를 함께 누르면 크게 이동). “선 이동” 모드에서는 선 위를 끌면 선이 움직이고, 마우스 휠 확대·축소는 “사진 이동” 모드에서 돼요. “🔓 고정”을 누르면 그 사진의 이동·확대·축소가 모두 잠겨서 실수로 움직이지 않아요(선은 계속 움직일 수 있어요). 선은 모델과 작품 양쪽에 같은 위치로 표시돼요. “중앙 가이드”는 각 패널(측정 화면)의 정중앙을 지나는 파란 점선이에요. 사진을 옮기거나 확대해도 따라가지 않고 제자리에 있어서, 사진의 눈·코 위치를 중앙에 맞출 때 쓸 수 있어요. 눈 크기를 맞춘 뒤 눈높이, 코, 입, 턱선을 선으로 비교해 보세요.</p>`;
 const viewOf=i=>i?vw(m.wview,ui.ang):vw(m.view,k);
-const sync=()=>{[0,1].forEach(i=>{const v=viewOf(i),lb=document.querySelector('[data-lk="'+i+'"]');lb.textContent=v.lock?'🔒 고정됨':'🔓 고정';lb.className=v.lock?'on':'';document.querySelector('[data-s="'+i+'"]').disabled=!!v.lock;document.querySelector('[data-s="'+i+'"]').value=v.z*100;document.querySelector('[data-pc="'+i+'"]').textContent=Math.round(v.z*100)+'%'})};
+const sync=()=>{[0,1].forEach(i=>{const v=viewOf(i),lb=document.querySelector('[data-lk="'+i+'"]');lb.textContent=v.lock?'🔒 고정됨':'🔓 고정';lb.className=v.lock?'on':'';document.querySelector('[data-s="'+i+'"]').disabled=!!v.lock;document.querySelector('[data-s="'+i+'"]').value=v.z*100;const pc=document.querySelector('[data-pc="'+i+'"]');pc.disabled=!!v.lock;if(document.activeElement!==pc)pc.value=Math.round(v.z*100)})};
 const redraw=()=>{sync();draw($('c0'),m.ref[k],vw(m.view,k),g,'모델 사진을 올려 주세요');draw($('c1'),m.work[ui.ang],vw(m.wview,ui.ang),g,'작품 사진을 선택해 주세요')};
 const setMode=()=>{$('mL').className=ui.mode=='line'?'on':'';$('mP').className=ui.mode=='photo'?'on':''};
 setMode();ui.redraw=redraw;redraw();
@@ -97,6 +100,7 @@ document.querySelectorAll('[data-lk]').forEach(b=>b.onclick=()=>{const v=viewOf(
 $('zs').value=ui.zs;$('zs').onchange=e=>{ui.zs=+e.target.value};
 document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{const[i,d]=b.dataset.z.split(',').map(Number),v=viewOf(i);if(v.lock)return;if(d===0)Object.assign(v,{z:1,x:0,y:0});else v.z=Math.min(6,Math.max(.3,Math.round((v.z+d*ui.zs/100)*100)/100));redraw();persist()});
 document.querySelectorAll('[data-s]').forEach(s=>{s.oninput=()=>{viewOf(+s.dataset.s).z=s.value/100;redraw()};s.onchange=persist});
+document.querySelectorAll('[data-pc]').forEach(el=>el.onchange=()=>{const v=viewOf(+el.dataset.pc),n=parseFloat(el.value);if(!v.lock&&isFinite(n)){v.z=Math.min(6,Math.max(.3,n/100));redraw();persist()}el.value=Math.round(v.z*100)});
 [0,1].forEach(i=>{const cv=$('c'+i);let drag=null;
 const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,r.width,r.height]};
 cv.onpointerdown=e=>{const[x,y,w,h]=pos(e);let hit=null;
@@ -119,15 +123,16 @@ function guides(c,W,H,g){c.save();c.lineWidth=2;
 g.h.forEach((y,j)=>{c.strokeStyle=ui.sel&&ui.sel[0]=='h'&&ui.sel[1]==j?'#e03131':'#c9922e';c.beginPath();c.moveTo(0,y*H);c.lineTo(W,y*H);c.stroke()});
 g.v.forEach((x,j)=>{c.strokeStyle=ui.sel&&ui.sel[0]=='v'&&ui.sel[1]==j?'#e03131':'#c9922e';c.beginPath();c.moveTo(x*W,0);c.lineTo(x*W,H);c.stroke()});
 if(ui.cg){c.setLineDash([12,7]);c.strokeStyle='#1c7ed6';c.beginPath();c.moveTo(0,H/2);c.lineTo(W,H/2);c.moveTo(W/2,0);c.lineTo(W/2,H);c.stroke()}c.restore()}
-const TOOLS=`<div class="row"><button data-tz="-1">−</button><button data-tz="0">원래대로</button><button data-tz="1">＋</button><input type="range" data-s min="30" max="600" class="grow" aria-label="사진 크기"><span data-pc class="hint" style="width:46px;text-align:right"></span><button data-lk></button></div>
+const TOOLS=`<div class="row"><button data-tz="-1">−</button><button data-tz="0">원래대로</button><button data-tz="1">＋</button><input type="range" data-s min="30" max="600" class="grow" aria-label="사진 크기"><input type="number" data-pc min="30" max="600" step="1" style="width:70px" aria-label="사진 크기(%)">%<button data-lk></button></div>
 <div class="row"><button data-md="act"></button><button data-md="line">선 이동</button><button data-md="photo">사진 이동</button><button data-ah>― 가로선 추가</button><button data-av>｜ 세로선 추가</button><button data-ds>선택한 선 지우기</button><button data-da>모두 지우기</button><button data-cg></button><span class="hint">＋/− 간격</span><select data-zs><option value="1">1%</option><option value="3">3%</option><option value="10">10%</option></select></div>`;
 function tools(m,k,repaint,act){const v=vw(m.view,k),g=gridOf(m,k),q=s=>document.querySelector(s),qa=s=>document.querySelectorAll(s);
-const sync=()=>{const lb=q('[data-lk]');lb.textContent=v.lock?'🔒 고정됨':'🔓 고정';lb.className=v.lock?'on':'';const s=q('[data-s]');s.disabled=!!v.lock;s.value=v.z*100;q('[data-pc]').textContent=Math.round(v.z*100)+'%';
+const sync=()=>{const lb=q('[data-lk]');lb.textContent=v.lock?'🔒 고정됨':'🔓 고정';lb.className=v.lock?'on':'';const s=q('[data-s]');s.disabled=!!v.lock;s.value=v.z*100;const pc=q('[data-pc]');pc.disabled=!!v.lock;if(document.activeElement!==pc)pc.value=Math.round(v.z*100);
 qa('[data-md]').forEach(b=>b.className=b.dataset.md==ui.md?'on':'');const cg=q('[data-cg]');cg.textContent='중앙 가이드 '+(ui.cg?'끄기':'켜기');cg.className=ui.cg?'on':'';q('[data-zs]').value=ui.zs};
 const T={v,g,sync,go(){sync();repaint();persist()}};
 q('[data-md="act"]').textContent=act;
 qa('[data-tz]').forEach(b=>b.onclick=()=>{if(v.lock)return;const d=+b.dataset.tz;if(!d)Object.assign(v,{z:1,x:0,y:0});else v.z=clampZ(Math.round((v.z+d*ui.zs/100)*100)/100);T.go()});
 q('[data-s]').oninput=e=>{v.z=e.target.value/100;sync();repaint()};q('[data-s]').onchange=persist;
+q('[data-pc]').onchange=e=>{const n=parseFloat(e.target.value);if(!v.lock&&isFinite(n)){v.z=Math.min(6,Math.max(.3,n/100));T.go()}e.target.value=Math.round(v.z*100)};
 q('[data-lk]').onclick=()=>{v.lock=!v.lock;T.go()};
 qa('[data-md]').forEach(b=>b.onclick=()=>{ui.md=b.dataset.md;T.go()});
 q('[data-ah]').onclick=()=>{g.h.push(.5);ui.sel=['h',g.h.length-1];ui.md='line';T.go()};
@@ -137,16 +142,20 @@ q('[data-da]').onclick=()=>{g.h.length=0;g.v.length=0;ui.sel=null;T.go()};
 q('[data-cg]').onclick=()=>{ui.cg=!ui.cg;T.go()};
 q('[data-zs]').onchange=e=>{ui.zs=+e.target.value};
 sync();return T}
-function nav(cv,T,repaint){let drag=null;
+function nav(cv,T,repaint,tap){let drag=null;
 const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,r.width,r.height]};
 cv.addEventListener('wheel',e=>{if(ui.md!='photo')return;e.preventDefault();if(T.v.lock)return;T.v.z=clampZ(T.v.z*(e.deltaY<0?1.03:1/1.03));T.go()},{passive:false});
-return{down(e){if(ui.md=='act')return false;const[x,y,w,h]=pos(e);let hit=null;
+return{down(e){const[x,y,w,h]=pos(e);
+if(ui.md=='act'){drag={t:'q',x,y,cx:e.clientX,cy:e.clientY};cv.setPointerCapture(e.pointerId);return true}
+let hit=null;
 if(ui.md=='line'){T.g.h.forEach((a,j)=>{if(Math.abs(a-y)*h<10)hit=['h',j]});T.g.v.forEach((a,j)=>{if(Math.abs(a-x)*w<10)hit=['v',j]})}
 if(hit){ui.sel=hit;drag={t:'l'}}else if(!T.v.lock)drag={t:'p',x,y};else return true;
 cv.setPointerCapture(e.pointerId);repaint();return true},
 move(e){if(!drag)return false;const[x,y]=pos(e);
+if(drag.t=='q'){if(Math.hypot(e.clientX-drag.cx,e.clientY-drag.cy)<6)return true;if(T.v.lock){drag.t='n';return true}drag.t='p'}
+if(drag.t=='n')return true;
 if(drag.t=='l'){const[t,j]=ui.sel;T.g[t][j]=Math.min(1,Math.max(0,t=='h'?y:x))}else{T.v.x+=x-drag.x;T.v.y+=y-drag.y;drag.x=x;drag.y=y}repaint();return true},
-up(){if(drag){persist();drag=null}}}}
+up(){if(drag){const q=drag;drag=null;if(q.t=='q')tap({clientX:q.cx,clientY:q.cy});persist()}}}}
 const gpt=pr=>{try{if(navigator.clipboard)navigator.clipboard.writeText(pr)}catch(e){}window.open('https://chatgpt.com/?q='+encodeURIComponent(pr),'_blank','noopener')};
 
 /* ② 측정 */
@@ -155,9 +164,9 @@ const im=await getImg(m.ref[k]);if(!im)return empty();
 $('v').innerHTML=`<div class="panel"><div class="row"><b>① 유리 눈 지름</b><input id="mm" type="number" min="1" step="0.5" style="width:84px" value="${d.mm}"> mm <span class="hint">작품에 쓸 유리 눈 부품의 크기</span></div>
 <p id="msg"></p><div class="row"><button id="undo">하나 되돌리기</button><button id="reye">눈 기준 다시 지정</button></div>${TOOLS}
 <canvas id="mc" width="800" height="1000" style="width:min(100%,640px);margin:0 auto"></canvas><div id="list"></div>
-<p class="hint">길이는 눈 지름을 기준으로 환산한 개략값(cm)이에요. 사진 각도와 찍는 위치에 따라 달라지니 작품 제작의 참고용으로 쓰세요. “측정” 모드에서 탭하면 점이 찍히고 점은 끌어서 옮길 수 있어요. 사진을 확대하거나 옮기려면 “사진 이동” 모드를 쓰세요.</p></div>`;
+<p class="hint">길이는 눈 지름을 기준으로 환산한 개략값(cm)이에요. 사진 각도와 찍는 위치에 따라 달라지니 작품 제작의 참고용으로 쓰세요. “측정” 모드에서 탭하면 점이 찍히고 점은 끌어서 옮길 수 있어요. 사진은 빈 곳을 끌면 옮길 수 있고, 가만히 탭하면 점이 찍혀요. 마우스 휠 확대는 “사진 이동” 모드에서 돼요.</p></div>`;
 const cv=$('mc'),W=800,H=1000,c=cv.getContext('2d');let F;
-const T=tools(m,k,()=>refresh(),'측정'),N=nav(cv,T,()=>refresh());
+const T=tools(m,k,()=>refresh(),'측정'),N=nav(cv,T,()=>refresh(),e=>tap(e));
 const len=(a,b)=>Math.hypot((a[0]-b[0])*im.width,(a[1]-b[1])*im.height);
 const cm=l=>{if(d.eye.length<2||!(d.mm>0))return null;const e=len(d.eye[0],d.eye[1]);return e?len(l.a,l.b)*d.mm/e/10:null};
 const dot=(p,col)=>{const q=F.toC(p);c.fillStyle=col;c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(q[0],q[1],7,0,7);c.fill();c.stroke()};
@@ -182,23 +191,24 @@ $('undo').onclick=()=>{if(ui.tmp)ui.tmp=null;else{let i=3;while(i>=0&&!d.lines[i
 $('reye').onclick=()=>{d.eye=[];ui.tmp=null;refresh()};
 let drag=null;
 const P=e=>{const r=cv.getBoundingClientRect(),s=W/r.width;return[(e.clientX-r.left)*s,(e.clientY-r.top)*s,s]};
-cv.onpointerdown=e=>{if(N.down(e))return;const[px,py,s]=P(e),pts=[];d.eye.forEach((p,j)=>pts.push([p,d.eye,j]));d.lines.forEach(l=>l&&['a','b'].forEach(z=>pts.push([l[z],l,z])));
-const hit=pts.find(([p])=>{const q=F.toC(p);return Math.hypot(q[0]-px,q[1]-py)<14*s});
-if(hit){drag=hit;cv.setPointerCapture(e.pointerId);return}
-const n=F.toN(px,py);if(n[0]<0||n[0]>1||n[1]<0||n[1]>1)return;
+const tap=e=>{const[px,py]=P(e),n=F.toN(px,py);if(n[0]<0||n[0]>1||n[1]<0||n[1]>1)return;
 if(d.eye.length<2)d.eye.push(n);
 else if(ui.tmp){const i=d.lines.indexOf(null);if(i>=0)d.lines[i]={a:ui.tmp,b:n};ui.tmp=null}
 else if(d.lines.includes(null))ui.tmp=n;
 refresh()};
+cv.onpointerdown=e=>{if(ui.md=='act'){const[px,py,s]=P(e),pts=[];d.eye.forEach((p,j)=>pts.push([p,d.eye,j]));d.lines.forEach(l=>l&&['a','b'].forEach(z=>pts.push([l[z],l,z])));
+const hit=pts.find(([p])=>{const q=F.toC(p);return Math.hypot(q[0]-px,q[1]-py)<14*s});
+if(hit){drag=hit;cv.setPointerCapture(e.pointerId);return}}
+N.down(e)};
 cv.onpointermove=e=>{if(N.move(e)||!drag)return;const[px,py]=P(e),n=F.toN(px,py);drag[1][drag[2]]=[Math.min(1,Math.max(0,n[0])),Math.min(1,Math.max(0,n[1]))];refresh()};
 cv.onpointerup=cv.onpointercancel=()=>{N.up();drag=null}}
 
 /* ③ 색상 추출 */
 async function vCol(){const m=M(),k=key(),cl=m.colors[k]||(m.colors[k]=[null,null,null,null]);
 const im=await getImg(m.ref[k]);if(!im)return empty();
-$('v').innerHTML=`<div class="panel">${TOOLS}<div class="panels" style="margin-top:8px"><div><canvas id="cc" width="800" height="1000"></canvas><p class="hint">“색상 추출” 모드에서 사진을 탭하면 그 주변 작은 범위의 평균 색을 뽑아요(최대 4곳). 점은 끌어서 옮길 수 있어요. 사진을 확대하거나 옮기려면 “사진 이동” 모드를 쓰세요.</p></div><div id="cl"></div></div></div>`;
+$('v').innerHTML=`<div class="panel">${TOOLS}<div class="panels" style="margin-top:8px"><div><canvas id="cc" width="800" height="1000"></canvas><p class="hint">“색상 추출” 모드에서 사진을 탭하면 그 주변 작은 범위의 평균 색을 뽑아요(최대 4곳). 점은 끌어서 옮길 수 있어요. 사진은 빈 곳을 끌면 옮길 수 있고, 가만히 탭하면 점이 찍혀요. 마우스 휠 확대는 “사진 이동” 모드에서 돼요.</p></div><div id="cl"></div></div></div>`;
 const cv=$('cc'),W=800,H=1000,c=cv.getContext('2d');let F;
-const T=tools(m,k,()=>refresh(),'색상 추출'),N=nav(cv,T,()=>refresh());
+const T=tools(m,k,()=>refresh(),'색상 추출'),N=nav(cv,T,()=>refresh(),e=>tap(e));
 const off=document.createElement('canvas');off.width=im.width;off.height=im.height;const oc=off.getContext('2d',{willReadFrequently:true});oc.drawImage(im,0,0);
 const rad=Math.max(2,Math.round(Math.max(im.width,im.height)*.006));
 const samp=(x,y)=>{const px=Math.round(x*im.width),py=Math.round(y*im.height),x0=Math.max(0,px-rad),y0=Math.max(0,py-rad),w=Math.max(1,Math.min(im.width,px+rad+1)-x0),h=Math.max(1,Math.min(im.height,py+rad+1)-y0),dt=oc.getImageData(x0,y0,w,h).data,n=dt.length/4;let r=0,g=0,b=0;
@@ -211,11 +221,11 @@ $('cl').innerHTML=cl.some(Boolean)?cl.map((p,i)=>p?`<div class="card" style="bor
 document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{cl[+b.dataset.del]=null;refresh()});persist()};
 refresh();
 let drag=-1;const P=e=>{const r=cv.getBoundingClientRect(),s=W/r.width;return[(e.clientX-r.left)*s,(e.clientY-r.top)*s,s]};
-cv.onpointerdown=e=>{if(N.down(e))return;const[px,py,s]=P(e);
+const tap=e=>{const[px,py]=P(e),n=F.toN(px,py);if(n[0]<0||n[0]>1||n[1]<0||n[1]>1)return;const j=cl.indexOf(null);if(j>=0){cl[j]=samp(n[0],n[1]);refresh()}};
+cv.onpointerdown=e=>{if(ui.md=='act'){const[px,py,s]=P(e);
 const i=cl.findIndex(p=>{if(!p)return false;const q=F.toC([p.x,p.y]);return Math.hypot(q[0]-px,q[1]-py)<16*s});
-if(i>=0){drag=i;cv.setPointerCapture(e.pointerId);return}
-const n=F.toN(px,py);if(n[0]<0||n[0]>1||n[1]<0||n[1]>1)return;
-const j=cl.indexOf(null);if(j>=0){cl[j]=samp(n[0],n[1]);refresh()}};
+if(i>=0){drag=i;cv.setPointerCapture(e.pointerId);return}}
+N.down(e)};
 cv.onpointermove=e=>{if(N.move(e)||drag<0)return;const[px,py]=P(e),n=F.toN(px,py);cl[drag]=samp(Math.min(1,Math.max(0,n[0])),Math.min(1,Math.max(0,n[1])));refresh()};
 cv.onpointerup=cv.onpointercancel=()=>{N.up();drag=-1}}
 
