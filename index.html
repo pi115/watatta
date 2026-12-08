@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="watatta"><meta name="theme-color" content="#3f5b4f">
 <title>watatta</title>
 <style>
 :root{--b:#3f5b4f;--c:#edf0ee;--l:#cdd6d0;--ink:#26332d;--h:#6b7a72}
@@ -29,53 +30,9 @@ canvas{width:100%;display:block;background:#e3e8e4;border-radius:4px;touch-actio
 .sw{width:36px;height:36px;border-radius:4px;border:1px solid #0003;flex:none}
 #msg{font-weight:600;margin:6px 0}
 .vh{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0}
-/* 태블릿·모바일 최적화 */
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{min-width:320px;min-height:100dvh}
-button,select,input{min-height:40px}
-button{touch-action:manipulation}
-canvas{touch-action:none;max-width:100%}
-.row{row-gap:8px}
-.panel{min-width:0}
-header{padding:10px max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left))}
-main{padding:clamp(10px,2vw,18px);padding-bottom:max(18px,env(safe-area-inset-bottom))}
-input[type=range]{min-height:32px;accent-color:var(--b)}
-@media(max-width:900px){
-  .panels{grid-template-columns:1fr}
-  header{align-items:flex-start}
-  header>.row{width:100%;justify-content:flex-start}
-  header button{min-height:42px}
-  .panel{padding:12px}
-}
-@media(max-width:640px){
-  body{font-size:14px}
-  header{gap:10px}
-  h1{font-size:17px}
-  main{padding:10px}
-  .row{gap:7px}
-  .row button{flex:0 1 auto}
-  .row select{max-width:100%}
-  .panel{padding:9px}
-  .panel .row{align-items:center}
-  .panel .row button{min-height:42px;padding:8px 10px}
-  .panel .row input[type=range]{flex:1 1 120px;min-width:100px}
-  .card{gap:7px;padding:7px}
-  .sw{width:32px;height:32px}
-  canvas{border-radius:6px}
-  #mc,#cc{width:100%;height:auto;aspect-ratio:4/5}
-  #v>.panel> .panels{gap:12px}
-  #v .hint{line-height:1.6}
-  header>.row button{flex:1 1 calc(50% - 7px)}
-}
-@media(hover:none) and (pointer:coarse){
-  button,select,input{font-size:16px}
-  button{min-height:44px;padding:9px 12px}
-  input[type=range]{min-height:40px}
-}
-@media(orientation:landscape) and (max-height:600px){
-  header{padding-top:6px;padding-bottom:6px}
-  main{padding-top:8px}
-}
+body{-webkit-text-size-adjust:100%}button,select,input{touch-action:manipulation}
+@media(pointer:coarse){button,select,input{min-height:44px}input,select{font-size:16px}.row{gap:8px}}
+@media(max-width:640px){.panels{grid-template-columns:1fr}}
 </style></head>
 <body>
 <header><h1><button id="home" title="처음 화면으로">🐾 watatta</button></h1>
@@ -86,7 +43,7 @@ input[type=range]{min-height:32px;accent-color:var(--b)}
 <div class="row" id="sel"></div>
 <div id="guide"></div>
 <section id="v"></section>
-<p class="hint">사진은 이 브라우저 안에서만 처리·저장되고 서버로 전송되지 않아요. 다른 기기로 옮기려면 “전체 저장”으로 파일을 만들어 “불러오기”로 열어 주세요.</p>
+<p class="hint">사진은 이 브라우저 안에서만 처리·저장되고 서버로 전송되지 않아요. 아이패드·휴대폰에서는 두 손가락을 벌리거나 오므려 사진을 확대·축소하고 그대로 끌어 옮길 수 있어요(방향키와 마우스 휠은 키보드·마우스에서만 돼요). 다른 기기로 옮기려면 “전체 저장”으로 파일을 만들어 “불러오기”로 열어 주세요.</p>
 </main>
 <input type="file" id="file" accept="image/*" class="vh" tabindex="-1" aria-hidden="true"><input type="file" id="jfile" accept="application/json,.json" class="vh" tabindex="-1" aria-hidden="true">
 <script>
@@ -147,7 +104,7 @@ $('zs').value=ui.zs;$('zs').onchange=e=>{ui.zs=+e.target.value};
 document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{const[i,d]=b.dataset.z.split(',').map(Number),v=viewOf(i);if(v.lock)return;if(d===0)Object.assign(v,{z:1,x:0,y:0});else v.z=Math.min(6,Math.max(.3,Math.round((v.z+d*ui.zs/100)*100)/100));redraw();persist()});
 document.querySelectorAll('[data-s]').forEach(s=>{s.oninput=()=>{viewOf(+s.dataset.s).z=s.value/100;redraw()};s.onchange=persist});
 document.querySelectorAll('[data-pc]').forEach(el=>el.onchange=()=>{const v=viewOf(+el.dataset.pc),n=parseFloat(el.value);if(!v.lock&&isFinite(n)){v.z=Math.min(6,Math.max(.3,n/100));redraw();persist()}el.value=Math.round(v.z*100)});
-[0,1].forEach(i=>{const cv=$('c'+i);let drag=null;
+[0,1].forEach(i=>{const cv=$('c'+i);pinch(cv,()=>viewOf(i),()=>redraw());let drag=null;
 const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,r.width,r.height]};
 cv.onpointerdown=e=>{const[x,y,w,h]=pos(e);let hit=null;
 if(ui.mode=='line'){g.h.forEach((v,j)=>{if(Math.abs(v-y)*h<10)hit=['h',j]});g.v.forEach((v,j)=>{if(Math.abs(v-x)*w<10)hit=['v',j]})}
@@ -201,7 +158,15 @@ move(e){if(!drag)return false;const[x,y]=pos(e);
 if(drag.t=='q'){if(Math.hypot(e.clientX-drag.cx,e.clientY-drag.cy)<6)return true;if(T.v.lock){drag.t='n';return true}drag.t='p'}
 if(drag.t=='n')return true;
 if(drag.t=='l'){const[t,j]=ui.sel;T.g[t][j]=Math.min(1,Math.max(0,t=='h'?y:x))}else{T.v.x+=x-drag.x;T.v.y+=y-drag.y;drag.x=x;drag.y=y}repaint();return true},
-up(){if(drag){const q=drag;drag=null;if(q.t=='q')tap({clientX:q.cx,clientY:q.cy});persist()}}}}
+up(e){if(drag){const q=drag;drag=null;if(q.t=='q'&&!(e&&e.type=='pointercancel'))tap({clientX:q.cx,clientY:q.cy});persist()}}}}
+function pinch(cv,getV,after){const P=new Map(),el=cv.parentElement;let st=null;
+const mid=()=>{const a=[...P.values()];return{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2,d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}};
+el.addEventListener('pointerdown',e=>{if(e.target!==cv||e.pointerType=='mouse')return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});
+if(P.size==2){e.stopPropagation();if(cv.onpointercancel)cv.onpointercancel({type:'pointercancel'});const v=getV(),m=mid();st={d:m.d||1,mx:m.x,my:m.y,z:v.z,x:v.x,y:v.y}}else if(P.size>2)e.stopPropagation()},true);
+el.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});
+if(st&&P.size>=2){e.stopPropagation();const v=getV();if(v.lock)return;const m=mid(),r=cv.getBoundingClientRect();v.z=clampZ(st.z*m.d/st.d);v.x=st.x+(m.x-st.mx)/r.width;v.y=st.y+(m.y-st.my)/r.height;after()}},true);
+const end=e=>{if(!P.has(e.pointerId))return;if(st)e.stopPropagation();P.delete(e.pointerId);if(P.size<2&&st)persist();if(!P.size)st=null};
+el.addEventListener('pointerup',end,true);el.addEventListener('pointercancel',end,true)}
 const gpt=pr=>{try{if(navigator.clipboard)navigator.clipboard.writeText(pr)}catch(e){}window.open('https://chatgpt.com/?q='+encodeURIComponent(pr),'_blank','noopener')};
 
 /* ② 측정 */
@@ -212,7 +177,7 @@ $('v').innerHTML=`<div class="panel"><div class="row"><b>① 유리 눈 지름</
 <canvas id="mc" width="800" height="1000" style="width:min(100%,640px);margin:0 auto"></canvas><div id="list"></div>
 <p class="hint">길이는 눈 지름을 기준으로 환산한 개략값(cm)이에요. 사진 각도와 찍는 위치에 따라 달라지니 작품 제작의 참고용으로 쓰세요. “측정” 모드에서 탭하면 점이 찍히고 점은 끌어서 옮길 수 있어요. 사진은 빈 곳을 끌면 옮길 수 있고, 가만히 탭하면 점이 찍혀요. 마우스 휠 확대는 “사진 이동” 모드에서 돼요.</p></div>`;
 const cv=$('mc'),W=800,H=1000,c=cv.getContext('2d');let F;
-const T=tools(m,k,()=>refresh(),'측정'),N=nav(cv,T,()=>refresh(),e=>tap(e));
+const T=tools(m,k,()=>refresh(),'측정'),N=nav(cv,T,()=>refresh(),e=>tap(e));pinch(cv,()=>T.v,()=>T.go());
 const len=(a,b)=>Math.hypot((a[0]-b[0])*im.width,(a[1]-b[1])*im.height);
 const cm=l=>{if(d.eye.length<2||!(d.mm>0))return null;const e=len(d.eye[0],d.eye[1]);return e?len(l.a,l.b)*d.mm/e/10:null};
 const dot=(p,col)=>{const q=F.toC(p);c.fillStyle=col;c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(q[0],q[1],7,0,7);c.fill();c.stroke()};
@@ -247,23 +212,24 @@ const hit=pts.find(([p])=>{const q=F.toC(p);return Math.hypot(q[0]-px,q[1]-py)<1
 if(hit){drag=hit;cv.setPointerCapture(e.pointerId);return}}
 N.down(e)};
 cv.onpointermove=e=>{if(N.move(e)||!drag)return;const[px,py]=P(e),n=F.toN(px,py);drag[1][drag[2]]=[Math.min(1,Math.max(0,n[0])),Math.min(1,Math.max(0,n[1]))];refresh()};
-cv.onpointerup=cv.onpointercancel=()=>{N.up();drag=null}}
+cv.onpointerup=cv.onpointercancel=e=>{N.up(e);drag=null}}
 
 /* ③ 색상 추출 */
-async function vCol(){const m=M(),k=key(),cl=m.colors[k]||(m.colors[k]=[null,null,null,null]);
+const CCOL=['#d6336c','#1c9bd1','#e0a800','#2f9e44','#7048e8','#e8590c','#0c8599','#5c940d','#862e9c','#495057'];
+async function vCol(){const m=M(),k=key(),cl=m.colors[k]||(m.colors[k]=[]);while(cl.length<10)cl.push(null);
 const im=await getImg(m.ref[k]);if(!im)return empty();
-$('v').innerHTML=`<div class="panel">${TOOLS}<div class="panels" style="margin-top:8px"><div><canvas id="cc" width="800" height="1000"></canvas><p class="hint">“색상 추출” 모드에서 사진을 탭하면 그 주변 작은 범위의 평균 색을 뽑아요(최대 4곳). 점은 끌어서 옮길 수 있어요. 사진은 빈 곳을 끌면 옮길 수 있고, 가만히 탭하면 점이 찍혀요. 마우스 휠 확대는 “사진 이동” 모드에서 돼요.</p></div><div id="cl"></div></div></div>`;
+$('v').innerHTML=`<div class="panel">${TOOLS}<div class="panels" style="margin-top:8px"><div><canvas id="cc" width="800" height="1000"></canvas><p class="hint">“색상 추출” 모드에서 사진을 탭하면 그 주변 작은 범위의 평균 색을 뽑아요(최대 10곳). 점은 끌어서 옮길 수 있어요. 사진은 빈 곳을 끌면 옮길 수 있고, 가만히 탭하면 점이 찍혀요. 마우스 휠 확대는 “사진 이동” 모드에서 돼요.</p></div><div id="cl"></div></div></div>`;
 const cv=$('cc'),W=800,H=1000,c=cv.getContext('2d');let F;
-const T=tools(m,k,()=>refresh(),'색상 추출'),N=nav(cv,T,()=>refresh(),e=>tap(e));
+const T=tools(m,k,()=>refresh(),'색상 추출'),N=nav(cv,T,()=>refresh(),e=>tap(e));pinch(cv,()=>T.v,()=>T.go());
 const off=document.createElement('canvas');off.width=im.width;off.height=im.height;const oc=off.getContext('2d',{willReadFrequently:true});oc.drawImage(im,0,0);
 const rad=Math.max(2,Math.round(Math.max(im.width,im.height)*.006));
 const samp=(x,y)=>{const px=Math.round(x*im.width),py=Math.round(y*im.height),x0=Math.max(0,px-rad),y0=Math.max(0,py-rad),w=Math.max(1,Math.min(im.width,px+rad+1)-x0),h=Math.max(1,Math.min(im.height,py+rad+1)-y0),dt=oc.getImageData(x0,y0,w,h).data,n=dt.length/4;let r=0,g=0,b=0;
 for(let i=0;i<dt.length;i+=4){r+=dt[i];g+=dt[i+1];b+=dt[i+2]}r=Math.round(r/n);g=Math.round(g/n);b=Math.round(b/n);
 return{x,y,r,g,b,hex:'#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('')}};
 const refresh=()=>{F=xf(im,T.v,W,H);c.fillStyle='#e3e8e4';c.fillRect(0,0,W,H);c.save();c.translate(F.cx,F.cy);c.scale(F.s,F.s);c.drawImage(im,-im.width/2,-im.height/2);c.restore();guides(c,W,H,T.g);
-cl.forEach((p,i)=>{if(!p)return;const[x,y]=F.toC([p.x,p.y]);c.lineWidth=5;c.strokeStyle='#fff';c.fillStyle=p.hex;c.beginPath();c.arc(x,y,13,0,7);c.stroke();c.fill();c.lineWidth=2;c.strokeStyle=COL[i];c.stroke();
-c.font='bold 22px sans-serif';c.textAlign='left';c.lineWidth=4;c.strokeStyle='#fff';c.strokeText(i+1,x+17,y-12);c.fillStyle=COL[i];c.fillText(i+1,x+17,y-12)});
-$('cl').innerHTML=cl.some(Boolean)?cl.map((p,i)=>p?`<div class="card" style="border-left-color:${COL[i]}"><div class="sw" style="background:${p.hex}"></div><div class="grow"><b>${i+1}번</b> ${p.hex.toUpperCase()}<br><span class="hint">RGB ${p.r}, ${p.g}, ${p.b}</span></div><button data-del="${i}">삭제</button></div>`:'').join(''):'<p class="hint">아직 뽑은 색이 없어요. 사진을 탭해 보세요.</p>';
+cl.forEach((p,i)=>{if(!p)return;const[x,y]=F.toC([p.x,p.y]);c.lineWidth=5;c.strokeStyle='#fff';c.fillStyle=p.hex;c.beginPath();c.arc(x,y,13,0,7);c.stroke();c.fill();c.lineWidth=2;c.strokeStyle=CCOL[i];c.stroke();
+c.font='bold 22px sans-serif';c.textAlign='left';c.lineWidth=4;c.strokeStyle='#fff';c.strokeText(i+1,x+17,y-12);c.fillStyle=CCOL[i];c.fillText(i+1,x+17,y-12)});
+$('cl').innerHTML=cl.some(Boolean)?cl.map((p,i)=>p?`<div class="card" style="border-left-color:${CCOL[i]}"><div class="sw" style="background:${p.hex}"></div><div class="grow"><b>${i+1}번</b> ${p.hex.toUpperCase()}<br><span class="hint">RGB ${p.r}, ${p.g}, ${p.b}</span></div><button data-del="${i}">삭제</button></div>`:'').join(''):'<p class="hint">아직 뽑은 색이 없어요. 사진을 탭해 보세요.</p>';
 document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{cl[+b.dataset.del]=null;refresh()});persist()};
 refresh();
 let drag=-1;const P=e=>{const r=cv.getBoundingClientRect(),s=W/r.width;return[(e.clientX-r.left)*s,(e.clientY-r.top)*s,s]};
@@ -273,7 +239,7 @@ const i=cl.findIndex(p=>{if(!p)return false;const q=F.toC([p.x,p.y]);return Math
 if(i>=0){drag=i;cv.setPointerCapture(e.pointerId);return}}
 N.down(e)};
 cv.onpointermove=e=>{if(N.move(e)||drag<0)return;const[px,py]=P(e),n=F.toN(px,py);cl[drag]=samp(Math.min(1,Math.max(0,n[0])),Math.min(1,Math.max(0,n[1])));refresh()};
-cv.onpointerup=cv.onpointercancel=()=>{N.up();drag=-1}}
+cv.onpointerup=cv.onpointercancel=e=>{N.up(e);drag=-1}}
 
 /* 화면 구성 */
 async function render(){ui.tmp=null;ui.sel=null;ui.foc=null;const m=M(),k=key();
@@ -323,5 +289,6 @@ for(const k in m.colors){const[a,b]=k.split('-');m.colors[k].forEach((c,i)=>c&&R
 if(R.length<2)return alert('저장할 측정·색상 결과가 아직 없어요.');
 dl(new Blob(['\ufeff'+R.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}),'이미지공방_결과표.csv')};
 
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 restore().then(s=>{if(s&&Array.isArray(s.models)&&s.models.length)S=s;render()});
 </script></body></html>
