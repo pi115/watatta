@@ -170,7 +170,8 @@ el.addEventListener('pointerup',end,true);el.addEventListener('pointercancel',en
 const gpt=pr=>{try{if(navigator.clipboard)navigator.clipboard.writeText(pr)}catch(e){}window.open('https://chatgpt.com/?q='+encodeURIComponent(pr),'_blank','noopener')};
 
 /* ② 측정 */
-async function vMea(){const m=M(),k=key(),d=m.meas[k]||(m.meas[k]={mm:'',eye:[],lines:[null,null,null,null]});
+const MCOL=['#d6336c','#1c9bd1','#e0a800','#2f9e44','#7048e8','#e8590c','#0c8599','#5c940d','#862e9c','#495057','#c2255c','#1864ab','#a61e4d','#087f5b','#9c36b5'];
+async function vMea(){const m=M(),k=key(),d=m.meas[k]||(m.meas[k]={mm:'',eye:[],lines:[]});while(d.lines.length<15)d.lines.push(null);
 const im=await getImg(m.ref[k]);if(!im)return empty();
 $('v').innerHTML=`<div class="panel"><div class="row"><b>① 유리 눈 지름</b><input id="mm" type="number" min="1" step="0.5" style="width:84px" value="${d.mm}"> mm <span class="hint">작품에 쓸 유리 눈 부품의 크기</span></div>
 <p id="msg"></p><div class="row"><button id="undo">하나 되돌리기</button><button id="reye">눈 기준 다시 지정</button></div>${TOOLS}
@@ -185,20 +186,20 @@ const seg=(a,b,col,t,dash)=>{const A=F.toC(a),B=F.toC(b);c.lineWidth=3;c.strokeS
 if(t){const x=(A[0]+B[0])/2,y=(A[1]+B[1])/2-10;c.font='bold 24px sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#fff';c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y)}};
 const refresh=()=>{F=xf(im,T.v,W,H);c.fillStyle='#e3e8e4';c.fillRect(0,0,W,H);c.save();c.translate(F.cx,F.cy);c.scale(F.s,F.s);c.drawImage(im,-im.width/2,-im.height/2);c.restore();guides(c,W,H,T.g);
 if(d.eye.length==2)seg(d.eye[0],d.eye[1],'#222','눈 '+(d.mm||'?')+'mm',1);else d.eye.forEach(p=>dot(p,'#222'));
-d.lines.forEach((l,i)=>{if(l){const v=cm(l);seg(l.a,l.b,COL[i],v==null?'':'약 '+v.toFixed(2)+'cm')}});
-if(ui.tmp)dot(ui.tmp,COL[Math.max(0,d.lines.indexOf(null))]);
+d.lines.forEach((l,i)=>{if(l){const v=cm(l);seg(l.a,l.b,MCOL[i],v==null?'':(i+1)+') 약 '+v.toFixed(2)+'cm')}});
+if(ui.tmp)dot(ui.tmp,MCOL[Math.max(0,d.lines.indexOf(null))]);
 const n=d.lines.filter(Boolean).length;let t;
 if(d.eye.length<2)t=`② 사진 속 눈알의 양 끝 두 점을 탭하세요 (${d.eye.length}/2)`;
 else if(!(d.mm>0))t='눈 지름(mm)을 입력하세요';
 else if(ui.tmp)t='끝점을 탭하세요';
-else if(n<4)t='측정할 곳의 시작점과 끝점을 탭하세요';
-else t='4개를 모두 측정했어요. 다시 재려면 삭제를 누르세요';
+else if(n<15)t='측정할 곳의 시작점과 끝점을 탭하세요';
+else t='15개를 모두 측정했어요. 다시 재려면 삭제를 누르세요';
 $('msg').textContent=t;
-$('list').innerHTML=d.lines.map((l,i)=>l?`<div class="card" style="border-left-color:${COL[i]}"><b>${i+1}번·${CN[i]}</b><span class="grow">${cm(l)==null?'눈 기준이 필요해요':'약 '+cm(l).toFixed(2)+'cm'}</span><button data-del="${i}">삭제</button></div>`:'').join('');
+$('list').innerHTML=d.lines.map((l,i)=>l?`<div class="card" style="border-left-color:${MCOL[i]}"><b>${i+1}번</b><span class="grow">${cm(l)==null?'눈 기준이 필요해요':'약 '+cm(l).toFixed(2)+'cm'}</span><button data-del="${i}">삭제</button></div>`:'').join('');
 document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{d.lines[+b.dataset.del]=null;refresh()});persist()};
 refresh();
 $('mm').oninput=e=>{d.mm=parseFloat(e.target.value)||'';refresh()};
-$('undo').onclick=()=>{if(ui.tmp)ui.tmp=null;else{let i=3;while(i>=0&&!d.lines[i])i--;if(i>=0)d.lines[i]=null;else d.eye.pop()}refresh()};
+$('undo').onclick=()=>{if(ui.tmp)ui.tmp=null;else{let i=d.lines.length-1;while(i>=0&&!d.lines[i])i--;if(i>=0)d.lines[i]=null;else d.eye.pop()}refresh()};
 $('reye').onclick=()=>{d.eye=[];ui.tmp=null;refresh()};
 let drag=null;
 const P=e=>{const r=cv.getBoundingClientRect(),s=W/r.width;return[(e.clientX-r.left)*s,(e.clientY-r.top)*s,s]};
